@@ -6,10 +6,7 @@
 <title>Тесты — Перевод на 2-ю линию</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #f0f2f5; color: #1a1a2e; line-height: 1.5; padding: 20px;
-  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f0f2f5; color: #1a1a2e; line-height: 1.5; padding: 20px; }
   .container { max-width: 900px; margin: 0 auto; }
   h1 { font-size: 24px; margin-bottom: 8px; color: #16213e; }
   .subtitle { color: #666; margin-bottom: 24px; font-size: 14px; }
@@ -18,20 +15,12 @@
   .start-screen { background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); text-align: center; }
   .start-screen h2 { font-size: 20px; margin-bottom: 12px; color: #16213e; }
   .start-screen p { color: #555; margin-bottom: 20px; font-size: 15px; }
-  .name-input {
-    width: 100%; max-width: 360px; padding: 14px 16px; font-size: 16px;
-    border: 2px solid #e0e0e0; border-radius: 8px; margin-bottom: 16px;
-    outline: none; transition: border-color 0.15s; text-align: center;
-  }
+  .name-input { width: 100%; max-width: 360px; padding: 14px 16px; font-size: 16px; border: 2px solid #e0e0e0; border-radius: 8px; margin-bottom: 16px; outline: none; transition: border-color 0.15s; text-align: center; }
   .name-input:focus { border-color: #0f3460; }
   .question-card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
   .question-number { font-size: 13px; color: #0f3460; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
   .question-text { font-size: 17px; font-weight: 500; margin-bottom: 16px; }
-  .option {
-    display: block; width: 100%; text-align: left; padding: 12px 16px; margin-bottom: 8px;
-    border: 2px solid #e0e0e0; border-radius: 8px; background: #fafafa; cursor: pointer;
-    font-size: 15px; transition: all 0.15s; color: #1a1a2e;
-  }
+  .option { display: block; width: 100%; text-align: left; padding: 12px 16px; margin-bottom: 8px; border: 2px solid #e0e0e0; border-radius: 8px; background: #fafafa; cursor: pointer; font-size: 15px; transition: all 0.15s; color: #1a1a2e; }
   .option:hover:not(:disabled) { border-color: #0f3460; background: #f0f4ff; }
   .option:disabled { cursor: default; }
   .option.correct { border-color: #2e7d32; background: #e8f5e9; color: #1b5e20; font-weight: 600; }
@@ -47,7 +36,7 @@
   .btn-primary:disabled { opacity: 0.4; cursor: default; }
   .btn-secondary { background: #e0e0e0; color: #333; }
   .btn-secondary:hover:not(:disabled) { background: #d0d0d0; }
-  .btn-secondary:disabled { opacity: 0.4; cursor: default; }
+  .btn-danger { background: #c62828; color: #fff; }
   .result-screen { background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
   .result-header { text-align: center; margin-bottom: 24px; }
   .result-name { font-size: 18px; color: #555; margin-bottom: 8px; }
@@ -71,6 +60,13 @@
   .history-table th { background: #f0f4ff; color: #16213e; font-weight: 600; }
   .history-empty { color: #888; font-size: 14px; }
   .history-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+  .admin-block { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
+  .admin-question { background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .admin-question textarea { width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; font-family: inherit; }
+  .admin-question input { width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+  .admin-question label { font-size: 12px; color: #666; display: block; margin-bottom: 4px; }
+  .admin-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .admin-correct { display: flex; gap: 12px; align-items: center; margin-top: 8px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -84,6 +80,10 @@
     <h2>Введите имя оператора</h2>
     <p>Имя будет отображено в результате теста.</p>
     <input type="text" id="operatorName" class="name-input" placeholder="Например: Иванова Анна" autocomplete="off">
+    <div id="passwordArea" class="hidden" style="margin-bottom:16px;">
+      <input type="password" id="adminPassword" class="name-input" placeholder="Пароль администратора" autocomplete="off">
+      <div><button class="btn btn-primary" onclick="checkAdminPassword()">Войти</button></div>
+    </div>
     <div><button class="btn btn-primary" onclick="startQuiz()">Начать тест</button></div>
   </div>
 
@@ -99,6 +99,17 @@
     <div class="monitor-title">Мониторинг ответов оператора</div>
     <div id="monitorContainer"></div>
     <div class="result-actions"><button class="btn btn-primary" onclick="restartQuiz()">Пройти заново</button></div>
+  </div>
+
+  <div id="adminArea" class="hidden">
+    <div class="admin-block">
+      <h2>Админ-панель</h2>
+      <p>Редактируйте вопросы и ответы. Правильный ответ отмечайте буквой A/B/C/D.</p>
+      <div id="adminQuestionsContainer"></div>
+      <button class="btn btn-secondary" onclick="addQuestion()">Добавить вопрос</button>
+      <button class="btn btn-primary" onclick="saveQuestions()">Сохранить все вопросы</button>
+      <button class="btn btn-danger" onclick="exitAdmin()">Выйти</button>
+    </div>
   </div>
 
   <div id="historyArea" class="history-block">
@@ -118,11 +129,13 @@
 
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbylAeddPMJpL1AM1HPm3TH_A1yNCdZPML12jQCphmAGebqLDbWOz2hVSHDP9VrIgDco/exec';
+const ADMIN_PASSWORD = '2910';
 
-const questions = [
-  { q: "Клиент сообщает, что ранее направлял обращение об удалении номера телефона с адреса, к которому он НЕ имеет отношения, но информирование продолжается. Что должен сделать оператор?", options: ["Принять обращение и оформить заявку на удаление номера","Разъяснить клиенту, что информирование прекратится автоматически после обработки обращения","Перевести звонок на 2-ю линию","Рекомендовать обратиться в ЦОК с паспортом"], correct: 2 },
-  { q: "Клиент обратился по вопросу перепутанного ПУ при посещении по заявкам. Что должен сделать оператор?", options: ["Принять обращение и оформить новую заявку на 1-й линии","Разъяснить клиенту, что вопрос решается только через УК","Перевести звонок на 2-ю линию","Рекомендовать клиенту обратиться в ЦОК"], correct: 2 },
-  { q: "Почему операторы линии «Приём показаний перевод с IVR» НЕ должны принимать показания ПУ ЭЭ в КК с мультиучётом?", options: ["Это запрещено регламентом ЦОК","Показания не зафиксируются — критическая ошибка","Клиент должен передавать показания только через сайт","Показания принимаются только по телефону 2-й линии"], correct: 1 },
+let questions = [];
+const defaultQuestions = [
+  { q: "Клиент сообщает, что ранее направлял обращение об удалении номера телефона с адреса, к которому он НЕ имеет отношения, но информирование продолжается. Что должен сделать оператор?", options: ["Принять обращение и оформить заявку на удаление номера","Разъяснить, что информирование прекратится автоматически после обработки","Рекомендовать обратиться в ЦОК с паспортом","Перевести звонок на 2-ю линию"], correct: 3 },
+  { q: "Клиент обратился по вопросу перепутанного ПУ при посещении по заявкам. Что должен сделать оператор?", options: ["Перевести звонок на 2-ю линию","Принять обращение и оформить новую заявку на 1-й линии","Разъяснить, что вопрос решается только через УК","Рекомендовать обратиться в ЦОК"], correct: 0 },
+  { q: "Почему операторы 1-й линии не должны принимать показания ПУ ЭЭ в коммунальной квартире с мультиучётом?", options: ["Показания не зафиксируются — критическая ошибка","Это запрещено регламентом ЦОК","Клиент должен передавать показания только через сайт","Показания принимаются только по телефону 2-й линии"], correct: 0 },
   { q: "Клиент с несколькими ПУ ЭЭ в коммунальной квартире хочет передать показания. Что должен сделать оператор?", options: ["Принять показания по всем ПУ, так как клиент сам назвал их количество","Принять показания только по одному ПУ, а по остальным попросить перезвонить","Перевести звонок на 2-ю линию поддержки","Направить клиента в УК, так как квартира коммунальная"], correct: 2 },
   { q: "Что делать оператору, если он сомневается в необходимости оформления заявки (клиент озвучил запрос не так, как указано в перечне проблем)?", options: ["Оформить заявку самостоятельно по своему усмотрению","Отказать клиенту и рекомендовать обратиться в ЦОК","Направить клиента на сайт для самостоятельного оформления","Перевести звонок на 2-ю линию"], correct: 3 },
   { q: "Что делать, если необходимо оформить заявку в коммунальной квартире?", options: ["Оформить заявку на 1-й линии","Перевести звонок на 2-ю линию","Попросить клиента обратиться в УК","Записать клиента на очный приём"], correct: 1 },
@@ -146,11 +159,28 @@ const questions = [
   { q: "При обращениях по вопросам безучётного потребления что необходимо делать?", options: ["Оформлять заявку на 1-й линии","Направлять клиентов в Ленэнерго","Отказывать клиентам","Переводить клиентов на 2-ю линию"], correct: 3 }
 ];
 
-let operatorName = "", currentIndex = 0, score = 0, answered = false, answersLog = [];
+function loadQuestions(callback) {
+  const callbackName = 'jsonpQ_' + Date.now();
+  window[callbackName] = function(data) {
+    if (data && Array.isArray(data) && data.length) questions = data;
+    else questions = defaultQuestions;
+    delete window[callbackName];
+    const s = document.getElementById(callbackName);
+    if (s) s.remove();
+    if (callback) callback();
+  };
+  const script = document.createElement('script');
+  script.id = callbackName;
+  script.src = SCRIPT_URL + '?action=questions&callback=' + callbackName;
+  script.onerror = function() { questions = defaultQuestions; if (callback) callback(); };
+  document.body.appendChild(script);
+}
 
+let operatorName = "", currentIndex = 0, score = 0, answered = false, answersLog = [];
 const startArea = document.getElementById('startArea');
 const quizArea = document.getElementById('quizArea');
 const resultArea = document.getElementById('resultArea');
+const adminArea = document.getElementById('adminArea');
 const progressFill = document.getElementById('progressFill');
 const historyContainer = document.getElementById('historyContainer');
 const statsContainer = document.getElementById('statsContainer');
@@ -203,13 +233,10 @@ function renderStats(history) {
     statsContainer.innerHTML = '<p class="history-empty">Пока нет данных.</p>';
     return;
   }
-
   const stats = {};
-
   history.forEach(item => {
     if (item.details && item.details !== 'Все ответы верные') {
-      const parts = item.details.split('; ');
-      parts.forEach(part => {
+      item.details.split('; ').forEach(part => {
         const match = part.match(/№(\d+)/);
         if (match) {
           const num = parseInt(match[1]);
@@ -220,25 +247,15 @@ function renderStats(history) {
       });
     }
   });
-
   const entries = Object.entries(stats).sort((a, b) => b[1].count - a[1].count);
   if (!entries.length) {
     statsContainer.innerHTML = '<p class="history-empty">Неверных ответов пока нет.</p>';
     return;
   }
-
   const rows = entries.map(([num, info]) => {
     const q = questions[num - 1];
-    return `
-      <tr>
-        <td>${num}</td>
-        <td>${q ? q.q : ''}</td>
-        <td>${info.count}</td>
-        <td>${info.who.join(', ')}</td>
-      </tr>
-    `;
+    return `<tr><td>${num}</td><td>${q ? q.q : ''}</td><td>${info.count}</td><td>${info.who.join(', ')}</td></tr>`;
   }).join('');
-
   statsContainer.innerHTML = `
     <table class="history-table">
       <thead><tr><th>№</th><th>Вопрос</th><th>Неверных</th><th>Кто ошибся</th></tr></thead>
@@ -248,44 +265,42 @@ function renderStats(history) {
 }
 
 function saveResultToServer(entry) {
-  fetch(SCRIPT_URL, {
-    method: 'POST',
-    mode: 'no-cors',
-    body: JSON.stringify(entry)
-  }).catch(() => {});
+  fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(entry) }).catch(() => {});
 }
 
 function clearHistory() {
-  if (!confirm('Очистить всю историю результатов, статистику и детализацию?')) return;
-  fetch(SCRIPT_URL, {
-    method: 'POST',
-    mode: 'no-cors',
-    body: JSON.stringify({ action: 'clear' })
-  }).then(() => {
-    setTimeout(() => {
-      loadHistory();
-      alert('История очищена');
-    }, 1200);
-  }).catch(() => {
-    alert('Не удалось очистить историю');
-  });
+  if (!confirm('Очистить всю историю результатов, статистику?')) return;
+  fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'clear' }) })
+    .then(() => { setTimeout(() => { loadHistory(); alert('История очищена'); }, 1200); })
+    .catch(() => alert('Не удалось очистить историю'));
 }
 
 function startQuiz() {
   const input = document.getElementById('operatorName');
   const name = input.value.trim();
-  if (!name) {
-    input.style.borderColor = '#c62828';
-    input.placeholder = 'Введите имя, чтобы начать';
-    input.focus();
+  if (!name) { input.style.borderColor = '#c62828'; input.placeholder = 'Введите имя, чтобы начать'; input.focus(); return; }
+
+  if (name.toLowerCase() === '/admin') {
+    document.getElementById('passwordArea').classList.remove('hidden');
+    document.getElementById('adminPassword').focus();
     return;
   }
+
   operatorName = name;
   currentIndex = 0; score = 0; answersLog = [];
   startArea.classList.add('hidden');
   resultArea.classList.add('hidden');
+  adminArea.classList.add('hidden');
   quizArea.classList.remove('hidden');
-  renderQuestion();
+
+  if (!questions.length) loadQuestions(renderQuestion);
+  else renderQuestion();
+}
+
+function checkAdminPassword() {
+  const pw = document.getElementById('adminPassword').value.trim();
+  if (pw === ADMIN_PASSWORD) openAdmin();
+  else alert('Неверный пароль');
 }
 
 function renderQuestion() {
@@ -337,16 +352,13 @@ function showResult() {
   quizArea.classList.add('hidden');
   resultArea.classList.remove('hidden');
   progressFill.style.width = '100%';
-
   const total = questions.length;
   const percent = Math.round(score / total * 100);
   const wrongItems = answersLog.filter(a => !a.isCorrect);
   const wrongCount = wrongItems.length;
-
   const details = wrongItems.length
     ? wrongItems.map(a => `№${a.number}: выбрал «${a.chosen}» (правильно: «${a.correct}»)`).join('; ')
     : 'Все ответы верные';
-
   const wrongQuestions = wrongItems.map(a => ({ number: a.number, question: a.question }));
   const answers = answersLog.map(a => ({ number: a.number, isCorrect: a.isCorrect }));
 
@@ -354,13 +366,9 @@ function showResult() {
   document.getElementById('scoreDisplay').textContent = score + ' / ' + total;
   document.getElementById('detailDisplay').textContent =
     'Правильных ответов: ' + percent + '%. Неверных: ' + wrongCount + '. ' +
-    (percent >= 90 ? 'Отличный результат!' :
-     percent >= 70 ? 'Хороший результат!' :
-     percent >= 50 ? 'Удовлетворительно.' :
-     'Стоит повторить тематики.');
+    (percent >= 90 ? 'Отличный результат!' : percent >= 70 ? 'Хороший результат!' : percent >= 50 ? 'Удовлетворительно.' : 'Стоит повторить тематики.');
 
   renderMonitor();
-
   saveResultToServer({
     operator: operatorName,
     score: score,
@@ -394,7 +402,34 @@ function restartQuiz() {
   progressFill.style.width = '0%';
 }
 
-loadHistory();
-</script>
-</body>
-</html>
+function openAdmin() {
+  startArea.classList.add('hidden');
+  quizArea.classList.add('hidden');
+  resultArea.classList.add('hidden');
+  adminArea.classList.remove('hidden');
+  renderAdminQuestions();
+}
+
+function exitAdmin() {
+  adminArea.classList.add('hidden');
+  startArea.classList.remove('hidden');
+  document.getElementById('operatorName').value = '';
+  document.getElementById('passwordArea').classList.add('hidden');
+  document.getElementById('adminPassword').value = '';
+}
+
+function renderAdminQuestions() {
+  const container = document.getElementById('adminQuestionsContainer');
+  container.innerHTML = questions.map((q, i) => `
+    <div class="admin-question" data-index="${i}">
+      <label>Вопрос ${i + 1}</label>
+      <textarea oninput="updateQuestion(${i}, 'q', this.value)">${q.q}</textarea>
+      <div class="admin-options">
+        <div><label>A</label><input value="${q.options[0]}" oninput="updateQuestion(${i}, 'opt0', this.value)"></div>
+        <div><label>B</label><input value="${q.options[1]}" oninput="updateQuestion(${i}, 'opt1', this.value)"></div>
+        <div><label>C</label><input value="${q.options[2]}" oninput="updateQuestion(${i}, 'opt2', this.value)"></div>
+        <div><label>D</label><input value="${q.options[3]}" oninput="updateQuestion(${i}, 'opt3', this.value)"></div>
+      </div>
+      <div class="admin-correct">
+        <span>Правильный:</span>
+        <select onchange="updateQuestion(${
