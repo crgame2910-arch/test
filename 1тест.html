@@ -70,6 +70,7 @@
   .history-table th, .history-table td { border: 1px solid #e0e0e0; padding: 8px 12px; text-align: left; }
   .history-table th { background: #f0f4ff; color: #16213e; font-weight: 600; }
   .history-empty { color: #888; font-size: 14px; }
+  .history-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -103,7 +104,10 @@
   <div id="historyArea" class="history-block">
     <div class="history-title">Сохранённые результаты (общие для всех)</div>
     <div id="historyContainer"><p class="history-empty">Загрузка…</p></div>
-    <button class="btn btn-secondary" onclick="loadHistory()">Обновить</button>
+    <div class="history-buttons">
+      <button class="btn btn-secondary" onclick="loadHistory()">Обновить</button>
+      <button class="btn btn-secondary" onclick="clearHistory()">Очистить историю</button>
+    </div>
   </div>
 
   <div id="statsArea" class="history-block">
@@ -209,33 +213,35 @@ function renderStats(history) {
         const match = part.match(/№(\d+)/);
         if (match) {
           const num = parseInt(match[1]);
-          if (!stats[num]) stats[num] = 0;
-          stats[num]++;
+          if (!stats[num]) stats[num] = { count: 0, who: [] };
+          stats[num].count++;
+          stats[num].who.push(item.operator);
         }
       });
     }
   });
 
-  const entries = Object.entries(stats).sort((a, b) => b[1] - a[1]);
+  const entries = Object.entries(stats).sort((a, b) => b[1].count - a[1].count);
   if (!entries.length) {
     statsContainer.innerHTML = '<p class="history-empty">Неверных ответов пока нет.</p>';
     return;
   }
 
-  const rows = entries.map(([num, count]) => {
+  const rows = entries.map(([num, info]) => {
     const q = questions[num - 1];
     return `
       <tr>
         <td>${num}</td>
         <td>${q ? q.q : ''}</td>
-        <td>${count}</td>
+        <td>${info.count}</td>
+        <td>${info.who.join(', ')}</td>
       </tr>
     `;
   }).join('');
 
   statsContainer.innerHTML = `
     <table class="history-table">
-      <thead><tr><th>№</th><th>Вопрос</th><th>Неверных ответов</th></tr></thead>
+      <thead><tr><th>№</th><th>Вопрос</th><th>Неверных</th><th>Кто ошибся</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   `;
@@ -247,6 +253,22 @@ function saveResultToServer(entry) {
     mode: 'no-cors',
     body: JSON.stringify(entry)
   }).catch(() => {});
+}
+
+function clearHistory() {
+  if (!confirm('Очистить всю историю результатов, статистику и детализацию?')) return;
+  fetch(SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    body: JSON.stringify({ action: 'clear' })
+  }).then(() => {
+    setTimeout(() => {
+      loadHistory();
+      alert('История очищена');
+    }, 1200);
+  }).catch(() => {
+    alert('Не удалось очистить историю');
+  });
 }
 
 function startQuiz() {
@@ -326,6 +348,7 @@ function showResult() {
     : 'Все ответы верные';
 
   const wrongQuestions = wrongItems.map(a => ({ number: a.number, question: a.question }));
+  const answers = answersLog.map(a => ({ number: a.number, isCorrect: a.isCorrect }));
 
   document.getElementById('resultName').textContent = 'Оператор: ' + operatorName;
   document.getElementById('scoreDisplay').textContent = score + ' / ' + total;
@@ -346,7 +369,8 @@ function showResult() {
     percent: percent,
     wrongCount: wrongCount,
     details: details,
-    wrongQuestions: wrongQuestions
+    wrongQuestions: wrongQuestions,
+    answers: answers
   });
 }
 
