@@ -105,6 +105,11 @@
     <div id="historyContainer"><p class="history-empty">Загрузка…</p></div>
     <button class="btn btn-secondary" onclick="loadHistory()">Обновить</button>
   </div>
+
+  <div id="statsArea" class="history-block">
+    <div class="history-title">Статистика по вопросам (сколько операторов ответили неверно)</div>
+    <div id="statsContainer"><p class="history-empty">Загрузка…</p></div>
+  </div>
 </div>
 
 <script>
@@ -144,12 +149,15 @@ const quizArea = document.getElementById('quizArea');
 const resultArea = document.getElementById('resultArea');
 const progressFill = document.getElementById('progressFill');
 const historyContainer = document.getElementById('historyContainer');
+const statsContainer = document.getElementById('statsContainer');
 
 function loadHistory() {
   historyContainer.innerHTML = '<p class="history-empty">Загрузка…</p>';
+  statsContainer.innerHTML = '<p class="history-empty">Загрузка…</p>';
   const callbackName = 'jsonpCallback_' + Date.now();
   window[callbackName] = function(data) {
     renderHistory(data);
+    renderStats(data);
     delete window[callbackName];
     const s = document.getElementById(callbackName);
     if (s) s.remove();
@@ -159,6 +167,7 @@ function loadHistory() {
   script.src = SCRIPT_URL + '?callback=' + callbackName;
   script.onerror = function() {
     historyContainer.innerHTML = '<p class="history-empty">Не удалось загрузить результаты.</p>';
+    statsContainer.innerHTML = '<p class="history-empty">Не удалось загрузить статистику.</p>';
   };
   document.body.appendChild(script);
 }
@@ -172,12 +181,61 @@ function renderHistory(history) {
     <tr>
       <td>${item.operator}</td>
       <td>${item.score}</td>
+      <td>${item.percent || ''}</td>
+      <td>${item.wrongCount !== undefined ? item.wrongCount : ''}</td>
       <td>${item.date || ''}</td>
     </tr>
   `).join('');
   historyContainer.innerHTML = `
     <table class="history-table">
-      <thead><tr><th>Оператор</th><th>Результат</th><th>Дата</th></tr></thead>
+      <thead><tr><th>Оператор</th><th>Результат</th><th>%</th><th>Неверных</th><th>Дата</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function renderStats(history) {
+  if (!history || !history.length) {
+    statsContainer.innerHTML = '<p class="history-empty">Пока нет данных.</p>';
+    return;
+  }
+
+  const stats = {};
+
+  history.forEach(item => {
+    if (item.details && item.details !== 'Все ответы верные') {
+      const parts = item.details.split('; ');
+      parts.forEach(part => {
+        const match = part.match(/№(\d+)/);
+        if (match) {
+          const num = parseInt(match[1]);
+          if (!stats[num]) stats[num] = 0;
+          stats[num]++;
+        }
+      });
+    }
+  });
+
+  const entries = Object.entries(stats).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) {
+    statsContainer.innerHTML = '<p class="history-empty">Неверных ответов пока нет.</p>';
+    return;
+  }
+
+  const rows = entries.map(([num, count]) => {
+    const q = questions[num - 1];
+    return `
+      <tr>
+        <td>${num}</td>
+        <td>${q ? q.q : ''}</td>
+        <td>${count}</td>
+      </tr>
+    `;
+  }).join('');
+
+  statsContainer.innerHTML = `
+    <table class="history-table">
+      <thead><tr><th>№</th><th>Вопрос</th><th>Неверных ответов</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   `;
@@ -257,13 +315,39 @@ function showResult() {
   quizArea.classList.add('hidden');
   resultArea.classList.remove('hidden');
   progressFill.style.width = '100%';
+
   const total = questions.length;
   const percent = Math.round(score / total * 100);
+  const wrongItems = answersLog.filter(a => !a.isCorrect);
+  const wrongCount = wrongItems.length;
+
+  const details = wrongItems.length
+    ? wrongItems.map(a => `№${a.number}: выбрал «${a.chosen}» (правильно: «${a.correct}»)`).join('; ')
+    : 'Все ответы верные';
+
+  const wrongQuestions = wrongItems.map(a => ({ number: a.number, question: a.question }));
+
   document.getElementById('resultName').textContent = 'Оператор: ' + operatorName;
   document.getElementById('scoreDisplay').textContent = score + ' / ' + total;
-  document.getElementById('detailDisplay').textContent = 'Правильных ответов: ' + percent + '%. ' + (percent >= 90 ? 'Отличный результат!' : percent >= 70 ? 'Хороший результат!' : percent >= 50 ? 'Удовлетворительно.' : 'Стоит повторить тематики.');
+  document.getElementById('detailDisplay').textContent =
+    'Правильных ответов: ' + percent + '%. Неверных: ' + wrongCount + '. ' +
+    (percent >= 90 ? 'Отличный результат!' :
+     percent >= 70 ? 'Хороший результат!' :
+     percent >= 50 ? 'Удовлетворительно.' :
+     'Стоит повторить тематики.');
+
   renderMonitor();
-  saveResultToServer({ operator: operatorName, score: score, total: total, date: new Date().toLocaleString('ru-RU') });
+
+  saveResultToServer({
+    operator: operatorName,
+    score: score,
+    total: total,
+    date: new Date().toLocaleString('ru-RU'),
+    percent: percent,
+    wrongCount: wrongCount,
+    details: details,
+    wrongQuestions: wrongQuestions
+  });
 }
 
 function renderMonitor() {
