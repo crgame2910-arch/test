@@ -146,17 +146,21 @@ const progressFill = document.getElementById('progressFill');
 const historyContainer = document.getElementById('historyContainer');
 
 function loadHistory() {
-  if (!SCRIPT_URL) {
-    historyContainer.innerHTML = '<p class="history-empty">Ссылка на Google Script не указана.</p>';
-    return;
-  }
   historyContainer.innerHTML = '<p class="history-empty">Загрузка…</p>';
-  fetch(SCRIPT_URL, { method: 'GET' })
-    .then(r => r.json())
-    .then(data => renderHistory(data))
-    .catch(() => {
-      historyContainer.innerHTML = '<p class="history-empty">Не удалось загрузить результаты.</p>';
-    });
+  const callbackName = 'jsonpCallback_' + Date.now();
+  window[callbackName] = function(data) {
+    renderHistory(data);
+    delete window[callbackName];
+    const s = document.getElementById(callbackName);
+    if (s) s.remove();
+  };
+  const script = document.createElement('script');
+  script.id = callbackName;
+  script.src = SCRIPT_URL + '?callback=' + callbackName;
+  script.onerror = function() {
+    historyContainer.innerHTML = '<p class="history-empty">Не удалось загрузить результаты.</p>';
+  };
+  document.body.appendChild(script);
 }
 
 function renderHistory(history) {
@@ -180,12 +184,11 @@ function renderHistory(history) {
 }
 
 function saveResultToServer(entry) {
-  if (!SCRIPT_URL) return;
   fetch(SCRIPT_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    mode: 'no-cors',
     body: JSON.stringify(entry)
-  }).then(() => loadHistory()).catch(() => {});
+  }).catch(() => {});
 }
 
 function startQuiz() {
