@@ -432,4 +432,44 @@ function renderAdminQuestions() {
       </div>
       <div class="admin-correct">
         <span>Правильный:</span>
-        <select onchange="updateQuestion(${
+        <select onchange="updateQuestion(${i}, 'correct', this.value)">
+          ${['A','B','C','D'].map((l, idx) => `<option value="${idx}" ${q.correct === idx ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        <button class="btn btn-danger" onclick="deleteQuestion(${i})">Удалить</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateQuestion(i, field, value) {
+  if (field === 'q') questions[i].q = value;
+  else if (field === 'correct') questions[i].correct = Number(value);
+  else if (field.startsWith('opt')) questions[i].options[Number(field.slice(3))] = value;
+}
+
+function addQuestion() {
+  questions.push({ q: '', options: ['', '', '', ''], correct: 0 });
+  renderAdminQuestions();
+}
+
+function deleteQuestion(i) {
+  if (!confirm('Удалить вопрос ' + (i + 1) + '?')) return;
+  questions.splice(i, 1);
+  renderAdminQuestions();
+}
+
+function saveQuestions() {
+  fetch(SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    body: JSON.stringify({ action: 'saveQuestions', password: ADMIN_PASSWORD, questions: questions })
+  }).then(() => {
+    setTimeout(() => alert('Вопросы сохранены в таблицу'), 1200);
+  }).catch(() => alert('Не удалось сохранить'));
+}
+
+loadHistory();
+loadQuestions();
+</script>
+</body>
+</html>
